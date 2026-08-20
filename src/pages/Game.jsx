@@ -34,15 +34,13 @@ export function Game({ playerName, onFinish }) {
   const question = gameQuestions[currentQuestionIndex];
   const canConfirm = status === 'answering' && selectedAnswerId;
 
+  // BUG WORKSHOP
+  // Missão 02: quantos problemas existem nesta implementação?
   useEffect(() => {
-    if (status !== 'playing' && status !== 'answering') return undefined;
-
-    const timer = setInterval(() => {
-      setTime((current) => Math.max(0, current - 1));
+    setInterval(() => {
+      setTime(time - 1);
     }, 1000);
-
-    return () => clearInterval(timer);
-  }, [status, currentQuestionIndex]);
+  });
 
   useEffect(() => {
     if (time === 0 && (status === 'playing' || status === 'answering')) {
