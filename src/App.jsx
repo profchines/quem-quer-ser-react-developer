@@ -1,8 +1,7 @@
-import React, { useEffect, useReducer } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Home } from './pages/Home';
 import { Game } from './pages/Game';
 import { Result } from './pages/Result';
-import { gameReducer, initialGameState } from './reducers/gameReducer';
 import { useLocalStorage } from './hooks/useLocalStorage';
 
 const emptyBestResult = {
@@ -14,24 +13,22 @@ const emptyBestResult = {
 export default function App() {
   const [savedName, setSavedName] = useLocalStorage('react-developer-player', '');
   const [bestResult, setBestResult] = useLocalStorage('react-developer-best-result', emptyBestResult);
-  const [game, dispatch] = useReducer(gameReducer, {
-    ...initialGameState,
-    playerName: savedName,
-  });
+  const [screen, setScreen] = useState('home');
+  const [result, setResult] = useState(null);
 
   useEffect(() => {
-    if (game.status !== 'finished') return;
+    if (!result) return;
 
-    if (game.score > bestResult.bestPrize || game.correctAnswers > bestResult.bestCorrect) {
+    if (result.score > bestResult.bestPrize || result.correctAnswers > bestResult.bestCorrect) {
       setBestResult({
-        playerName: game.playerName,
-        bestPrize: Math.max(game.score, bestResult.bestPrize),
-        bestCorrect: Math.max(game.correctAnswers, bestResult.bestCorrect),
+        playerName: result.playerName,
+        bestPrize: Math.max(result.score, bestResult.bestPrize),
+        bestCorrect: Math.max(result.correctAnswers, bestResult.bestCorrect),
       });
     }
-  }, [bestResult, game, setBestResult]);
+  }, [bestResult, result, setBestResult]);
 
-  if (game.status === 'idle') {
+  if (screen === 'home') {
     return (
       <Home
         playerName={savedName}
@@ -39,15 +36,33 @@ export default function App() {
         bestResult={bestResult}
         onStart={(playerName) => {
           setSavedName(playerName);
-          dispatch({ type: 'START_GAME', payload: { playerName } });
+          setResult(null);
+          setScreen('game');
         }}
       />
     );
   }
 
-  if (game.status === 'finished') {
-    return <Result game={game} bestResult={bestResult} onRestart={() => dispatch({ type: 'RESTART_GAME' })} />;
+  if (screen === 'result' && result) {
+    return (
+      <Result
+        game={result}
+        bestResult={bestResult}
+        onRestart={() => {
+          setResult(null);
+          setScreen('home');
+        }}
+      />
+    );
   }
 
-  return <Game game={game} dispatch={dispatch} />;
+  return (
+    <Game
+      playerName={savedName || 'React Developer'}
+      onFinish={(gameResult) => {
+        setResult(gameResult);
+        setScreen('result');
+      }}
+    />
+  );
 }
