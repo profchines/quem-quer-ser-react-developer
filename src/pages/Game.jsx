@@ -10,10 +10,6 @@ import { prizes } from '../data/prizes';
 
 const QUESTION_TIME = 30;
 
-function getCorrectAnswerId(question) {
-  return question.answers.find((answer) => answer.correct).id;
-}
-
 export function Game({ playerName, onFinish }) {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [selectedAnswerId, setSelectedAnswerId] = useState(null);
@@ -21,7 +17,6 @@ export function Game({ playerName, onFinish }) {
   const [status, setStatus] = useState('playing');
   const [score, setScore] = useState(0);
   const [correctAnswers, setCorrectAnswers] = useState(0);
-  const [streak, setStreak] = useState(0);
   const [bestStreak, setBestStreak] = useState(0);
   const [time, setTime] = useState(QUESTION_TIME);
   const [lifelines, setLifelines] = useState({
@@ -33,6 +28,7 @@ export function Game({ playerName, onFinish }) {
 
   const question = gameQuestions[currentQuestionIndex];
   const canConfirm = status === 'answering' && selectedAnswerId;
+  const hiddenAnswerIds = [];
 
   // BUG WORKSHOP
   // Missão 02: quantos problemas existem nesta implementação?
@@ -44,60 +40,36 @@ export function Game({ playerName, onFinish }) {
 
   useEffect(() => {
     if (time === 0 && (status === 'playing' || status === 'answering')) {
-      setStatus('wrong');
-      setSelectedAnswerId(null);
-      setConfirmedAnswerId(null);
-      setStreak(0);
+      // TODO WORKSHOP
+      // Missão 01: tratar tempo esgotado como resposta errada.
+      console.log('Tempo esgotado');
     }
   }, [time, status]);
 
   function clearQuestionUi() {
+    // TODO WORKSHOP
+    // Missão 01: limpar alternativa selecionada, feedback visual e resetar o timer.
     setSelectedAnswerId(null);
     setConfirmedAnswerId(null);
     setTime(QUESTION_TIME);
   }
 
   function handleModalNext() {
-    if (status === 'wrong') {
-      finishGame();
-      return;
-    }
-
-    if (currentQuestionIndex >= gameQuestions.length - 1) {
-      finishGame();
-      return;
-    }
-
-    const nextIndex = currentQuestionIndex + 1;
-    setCurrentQuestionIndex(nextIndex);
-    setStatus('playing');
-    clearQuestionUi();
+    // TODO WORKSHOP
+    // Missão 01: avançar pergunta, finalizar partida ou reiniciar status.
+    console.log('Próxima pergunta');
   }
 
   function handleSelectAnswer(answerId) {
-    if (status !== 'playing' && status !== 'answering') return;
-    setSelectedAnswerId(answerId);
-    setStatus('answering');
+    // TODO WORKSHOP
+    // Missão 01: guardar a alternativa selecionada e mudar o status para answering.
+    console.log(`Alternativa selecionada: ${answerId}`);
   }
 
   function handleConfirmAnswer() {
-    if (!selectedAnswerId || status !== 'answering') return;
-
-    const isCorrect = getCorrectAnswerId(question) === selectedAnswerId;
-    setConfirmedAnswerId(selectedAnswerId);
-
-    if (isCorrect) {
-      const nextStreak = streak + 1;
-      setScore(prizes[currentQuestionIndex]);
-      setCorrectAnswers((current) => current + 1);
-      setStreak(nextStreak);
-      setBestStreak((current) => Math.max(current, nextStreak));
-      setStatus('correct');
-      return;
-    }
-
-    setStreak(0);
-    setStatus('wrong');
+    // TODO WORKSHOP
+    // Missão 01: verificar a resposta correta, atualizar prêmio, acertos e status.
+    console.log('Confirmar resposta');
   }
 
   function handleUseLifeline(lifeline) {
@@ -106,17 +78,12 @@ export function Game({ playerName, onFinish }) {
     // TODO WORKSHOP
     // Missão 03: implementar a lógica real de cada ajuda.
     console.log(`Ajuda selecionada: ${lifeline}`);
-    setLifelines((current) => ({ ...current, [lifeline]: false }));
   }
 
   function finishGame() {
-    onFinish({
-      playerName,
-      score,
-      correctAnswers,
-      bestStreak,
-      status: 'finished',
-    });
+    // TODO WORKSHOP
+    // Missão 01: enviar o resultado final para a tela de resultado.
+    console.log({ playerName, score, correctAnswers, bestStreak, status: 'finished' });
   }
 
   return (
@@ -129,7 +96,7 @@ export function Game({ playerName, onFinish }) {
             question={question}
             selectedAnswerId={selectedAnswerId}
             confirmedAnswerId={confirmedAnswerId}
-            hiddenAnswerIds={[]}
+            hiddenAnswerIds={hiddenAnswerIds}
             status={status}
             onSelect={handleSelectAnswer}
           />
