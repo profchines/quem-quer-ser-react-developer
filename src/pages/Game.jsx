@@ -1,6 +1,5 @@
 import { Bot, GraduationCap, PanelLeftClose, SkipForward } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
-import { AudienceChart } from '../components/AudienceChart';
 import { GameHeader } from '../components/GameHeader';
 import { LifelineButton } from '../components/LifelineButton';
 import { MoneyLadder } from '../components/MoneyLadder';
@@ -15,51 +14,6 @@ function getCorrectAnswerId(question) {
   return question.answers.find((answer) => answer.correct).id;
 }
 
-function createAudienceVotes(question) {
-  const correctId = getCorrectAnswerId(question);
-  const correctVote = 42 + Math.floor(Math.random() * 35);
-  let remaining = 100 - correctVote;
-  const votes = {};
-  const wrongAnswers = question.answers.filter((answer) => answer.id !== correctId);
-
-  wrongAnswers.forEach((answer, index) => {
-    if (index === wrongAnswers.length - 1) {
-      votes[answer.id] = remaining;
-      return;
-    }
-
-    const vote = Math.floor(Math.random() * Math.max(8, remaining / 2));
-    votes[answer.id] = vote;
-    remaining -= vote;
-  });
-
-  votes[correctId] = correctVote;
-
-  if (Math.random() < 0.18) {
-    const strongestWrong = wrongAnswers[Math.floor(Math.random() * wrongAnswers.length)].id;
-    const temp = votes[strongestWrong];
-    votes[strongestWrong] = votes[correctId];
-    votes[correctId] = temp;
-  }
-
-  return votes;
-}
-
-function createAiSuggestion(question) {
-  const correctId = getCorrectAnswerId(question);
-  const shouldMiss = Math.random() < 0.16;
-  const wrongAnswers = question.answers.filter((answer) => answer.id !== correctId);
-  const answerId = shouldMiss ? wrongAnswers[Math.floor(Math.random() * wrongAnswers.length)].id : correctId;
-
-  return {
-    answerId,
-    confidence: 58 + Math.floor(Math.random() * 35),
-    reason: shouldMiss
-      ? 'A IA leu rápido demais e confundiu o conceito com outro parecido.'
-      : question.explanation,
-  };
-}
-
 export function Game({ playerName, onFinish }) {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [selectedAnswerId, setSelectedAnswerId] = useState(null);
@@ -70,10 +24,6 @@ export function Game({ playerName, onFinish }) {
   const [streak, setStreak] = useState(0);
   const [bestStreak, setBestStreak] = useState(0);
   const [time, setTime] = useState(QUESTION_TIME);
-  const [hiddenAnswerIds, setHiddenAnswerIds] = useState([]);
-  const [audienceVotes, setAudienceVotes] = useState(null);
-  const [aiSuggestion, setAiSuggestion] = useState(null);
-  const [usedQuestionIds, setUsedQuestionIds] = useState([gameQuestions[0].id]);
   const [lifelines, setLifelines] = useState({
     fiftyFifty: true,
     audience: true,
@@ -106,9 +56,6 @@ export function Game({ playerName, onFinish }) {
   function clearQuestionUi() {
     setSelectedAnswerId(null);
     setConfirmedAnswerId(null);
-    setHiddenAnswerIds([]);
-    setAudienceVotes(null);
-    setAiSuggestion(null);
     setTime(QUESTION_TIME);
   }
 
@@ -125,14 +72,12 @@ export function Game({ playerName, onFinish }) {
 
     const nextIndex = currentQuestionIndex + 1;
     setCurrentQuestionIndex(nextIndex);
-    setUsedQuestionIds((current) => [...current, gameQuestions[nextIndex].id]);
     setStatus('playing');
     clearQuestionUi();
   }
 
   function handleSelectAnswer(answerId) {
     if (status !== 'playing' && status !== 'answering') return;
-    if (hiddenAnswerIds.includes(answerId)) return;
     setSelectedAnswerId(answerId);
     setStatus('answering');
   }
@@ -160,36 +105,9 @@ export function Game({ playerName, onFinish }) {
   function handleUseLifeline(lifeline) {
     if (!lifelines[lifeline]) return;
 
-    if (lifeline === 'fiftyFifty') {
-      const wrongIds = question.answers
-        .filter((answer) => !answer.correct)
-        .map((answer) => answer.id)
-        .sort(() => Math.random() - 0.5)
-        .slice(0, 2);
-      setHiddenAnswerIds(wrongIds);
-    }
-
-    if (lifeline === 'audience') {
-      setAudienceVotes(createAudienceVotes(question));
-    }
-
-    if (lifeline === 'ai') {
-      setAiSuggestion(createAiSuggestion(question));
-    }
-
-    if (lifeline === 'skip') {
-      const availableIndex = gameQuestions.findIndex(
-        (candidate, index) => !usedQuestionIds.includes(candidate.id) && index !== currentQuestionIndex,
-      );
-
-      if (availableIndex === -1) return;
-
-      setCurrentQuestionIndex(availableIndex);
-      setUsedQuestionIds((current) => [...current, gameQuestions[availableIndex].id]);
-      setStatus('playing');
-      clearQuestionUi();
-    }
-
+    // TODO WORKSHOP
+    // Missão 03: implementar a lógica real de cada ajuda.
+    console.log(`Ajuda selecionada: ${lifeline}`);
     setLifelines((current) => ({ ...current, [lifeline]: false }));
   }
 
@@ -213,7 +131,7 @@ export function Game({ playerName, onFinish }) {
             question={question}
             selectedAnswerId={selectedAnswerId}
             confirmedAnswerId={confirmedAnswerId}
-            hiddenAnswerIds={hiddenAnswerIds}
+            hiddenAnswerIds={[]}
             status={status}
             onSelect={handleSelectAnswer}
           />
@@ -237,25 +155,15 @@ export function Game({ playerName, onFinish }) {
             </button>
           </div>
 
-          <div className="grid gap-4 xl:grid-cols-2">
-            <AudienceChart votes={audienceVotes} />
-            {aiSuggestion && (
-              <div className="rounded-lg border border-cyan-300/30 bg-cyan-300/10 p-4 text-cyan-50">
-                <h3 className="mb-2 flex items-center gap-2 text-lg font-black">
-                  <Bot className="h-6 w-6" />
-                  Perguntar para IA
-                </h3>
-                <p className="text-xl font-bold">A IA acredita que seja {aiSuggestion.answerId.toUpperCase()}.</p>
-                <p className="mt-1 text-lg">Confiança: {aiSuggestion.confidence}%</p>
-              </div>
-            )}
+          <div className="rounded-lg border border-cyan-300/20 bg-cyan-300/10 p-4 text-lg font-bold text-cyan-50/80">
+            Ajudas prontas visualmente. Na Missão 03, os participantes implementam 50 / 50, Universitários, Pular e IA.
           </div>
         </section>
 
         <MoneyLadder prizes={prizes} currentIndex={currentQuestionIndex} />
       </div>
 
-      <ResultModal status={status} question={question} aiSuggestion={aiSuggestion} onNext={handleModalNext} onFinish={finishGame} />
+      <ResultModal status={status} question={question} aiSuggestion={null} onNext={handleModalNext} onFinish={finishGame} />
     </div>
   );
 }
